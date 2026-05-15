@@ -1,0 +1,44 @@
+TurboQuant 256K Context Speed Curve
+========================================
+Date: 2026-05-15 20:11 UTC
+Model: Qwen 3.6-35B-A3B-UD-IQ4_NL (MoE, 3B active/token)
+  File: Qwen3.6-35B-A3B-UD-IQ4_NL.gguf (18 GB)
+Build: AtomicBot TurboQuant, feature/turboquant-kv-cache, v9123
+  Commit: 0a635dc (b1-mtp-qwen-rebase, May 13)
+GPU: 1x NVIDIA GeForce RTX 3090 (24,576 MiB)
+System: Linux inference 6.8.0-111-generic x86_64
+  CPU: AMD Ryzen Threadripper PRO 3945WX 12-Cores (16 vCPUs)
+  RAM: 62 GiB total
+  Driver: 595.71.05, CUDA 13.2
+
+Config:
+  -c 262144 (context window)
+  --cache-type-k q8_0
+  --cache-type-v turbo3 (8.4_6bit)
+  --spec-type mtp (MTP speculation, parallel=1)
+  --cache-reuse 256
+  --flash-attn on
+  -ngl 99 (all layers offloaded)
+  --mlock
+  --no-mmap
+  --reasoning off (no chain-of-thought)
+
+Warm: server was already running with KV cache re-use enabled.
+Each test: single POST to /v1/chat/completions, max_tokens=10, temp=0
+
+Benchmark Script: /tmp/curve_256k.py (included in this repo)
+
+Results (256K context allocated):
+Fill (tokens) | Gen Speed | Prompt Speed | KV Cached
+------------- | --------- | ------------ | ---------
+         empty|  107 t/s  |   182 t/s    |        0
+        20,016|   94 t/s  | 2,944 t/s    |        0
+        40,020|   86 t/s  | 2,485 t/s    |   19,500
+        60,024|   73 t/s  | 2,139 t/s    |   39,504
+        80,016|   63 t/s  | 1,870 t/s    |   59,508
+        96,024|   56 t/s  | 1,681 t/s    |   79,500
+       110,016|   52 t/s  | 1,536 t/s    |   95,508
+       128,016|   47 t/s  | 1,411 t/s    |  109,500
+       160,020|   40 t/s  | 1,254 t/s    |  127,500  <-- 40 t/s threshold
+       192,024|   35 t/s  | 1,096 t/s    |  159,504
+       224,016|   31 t/s  |   967 t/s    |  191,508

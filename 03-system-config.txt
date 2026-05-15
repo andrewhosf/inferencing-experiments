@@ -1,0 +1,51 @@
+System Configuration
+===================
+Date: 2026-05-15
+
+HARDWARE:
+  GPU: 1x NVIDIA GeForce RTX 3090 (Ampere, 24,576 MiB VRAM)
+  CPU: AMD Ryzen Threadripper PRO 3945WX 12-Cores (24 threads, 16 vCPUs allocated)
+  RAM: 62 GiB (system)
+  Storage: local SSD
+
+SOFTWARE:
+  OS: Ubuntu (Linux inference 6.8.0-111-generic x86_64)
+  NVIDIA Driver: 595.71.05
+  CUDA Version: 13.2
+  Build: AtomicBot TurboQuant (fork of llama.cpp)
+    Repo: https://github.com/AtomicBot-ai/atomic-llama-cpp-turboquant
+    Branch: feature/turboquant-kv-cache
+    Commit: 0a635dc (merged b1-mtp-qwen-rebase, May 13)
+    Binary: ~/atomic-llama-cpp-turboquant/build_tq/bin/llama-server (14 MB)
+
+MODEL:
+  Name: Qwen 3.6-35B-A3B-UD-IQ4_NL.gguf
+  Size: 18 GB (18,303,504,384 bytes)
+  Architecture: Qwen3.6 MoE (Mixture of Experts, 3B active/token)
+  Quant: IQ4_NL (4.5-bit, 42 layers)
+  Source: AtomicBot TurboQuant build from GGUF
+
+SERVICE: llama-qwen.service (systemd)
+  Status: active (running)
+  Context: 163,840 tokens (160K)
+  Listen: 0.0.0.0:8080
+  Restart: on-failure, 10s delay
+
+Flags:
+  --flash-attn on
+  --cache-type-k q8_0
+  --cache-type-v turbo3
+  --spec-type mtp (multi-token prediction, parallel=1)
+  --cache-reuse 256
+  --mlock
+  --no-mmap
+  -ngl 99 (all layers GPU)
+  --reasoning off
+
+VRAM Breakdown (at 112640 context, from startup log):
+  Model weights:      17,151 MiB  (IQ4_NL, 42 layers, all on GPU)
+  Context buffers:     1,867 MiB  (KV cache allocation)
+  Compute buffers:       497 MiB  (FlashAttn, scratch)
+  Unaccounted:            569 MiB
+  Free:                 4,041 MiB
+  Total:               24,126 MiB

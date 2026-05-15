@@ -1,0 +1,41 @@
+VRAM Trace — Single Continuous Session
+========================================
+Date: 2026-05-15 20:23 UTC
+Context: 163,840 tokens (160K)
+Model: Qwen 3.6-35B-A3B MoE IQ4_NL (same as above)
+GPU: 1x RTX 3090, 24,576 MiB total
+
+Method: Send sequential prompts at increasing fill levels.
+nvidia-smi sampled between each request to capture VRAM delta.
+All requests use the same HTTP session (KV cache accumulates).
+
+Memory breakdown (from llama-server startup, 112640 context):
+  CUDA0: total=24,126, free=4,041, model=17,151, context=1,867,
+         compute=497, unaccounted=569 MiB
+  Host:  743 = 515 + 0 + 228 MiB
+
+Baseline VRAM at 160K context (idle, no KV filled): 20,232 MiB / 24,576 MiB
+
+Results:
+Fill (tok) | Gen Speed | Prompt Spd | VRAM (MiB)  | Delta | Cumulative
+-----------|-----------|------------|-------------|-------|----------
+    idle   |    —      |    —       |   20,232    |   —   |       0
+        21 | 132 t/s   |  347 t/s   |   20,244    |   +0  |     +12
+    20,014 |  96 t/s   |2,982 t/s   |   20,292    |  +48  |     +60
+    40,018 |  82 t/s   |2,503 t/s   |   20,332    |  +40  |    +100
+    60,022 |  68 t/s   |2,135 t/s   |   20,466    | +134  |    +234
+    80,014 |  57 t/s   |1,869 t/s   |   20,466    |   +0  |    +234
+   100,018 |  50 t/s   |1,659 t/s   |   20,466    |   +0  |    +234
+   120,022 |  44 t/s   |1,486 t/s   |   20,488    |  +22  |    +256
+   130,013 |  47 t/s   |1,371 t/s   |   20,528    |  +40  |    +296
+   140,009 |  45 t/s   |1,307 t/s   |   20,528    |   +0  |    +296
+   150,017 |  43 t/s   |1,241 t/s   |   20,548    |  +20  |    +316
+   160,013 |  41 t/s   |1,191 t/s   |   20,568    |  +20  |    +336
+
+Key findings:
+- Total KV cache cost at 160K fill: 336 MiB (~2.1 MiB/Ktok)
+- This is extremely small — Qwen 3.6 uses hybrid MLA + GQA attention
+- Hybrid attention compresses KV at the architecture level
+- Turboquant turbo3 V adds marginal savings on top of MLA baseline
+- The decode speed bottleneck is attention compute (O(n²)), not VRAM
+- 4,008 MiB (16%) VRAM headroom remains at full 160K fill

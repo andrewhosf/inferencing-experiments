@@ -1,0 +1,71 @@
+Terminal Session Log — Interactive Tests
+================================================
+Date: 2026-05-15
+
+These are verbatim terminal outputs captured during the benchmarking session.
+They serve as the raw, unfiltered source of truth for all data in this repo.
+
+--- Test 1: 256K Speed Curve (20:11 UTC) ---
+
+$ python3 /tmp/curve_256k.py
+
+=== Speed curve at 256K context (q8_0 K / turbo3 V) ===
+  Build: AtomicBot TurboQuant, --cache-reuse 256
+  Model: Qwen3.6-35B-A3B MoE IQ4_NL
+  GPU: RTX 3090 (24 GB), 16 CPU cores
+
+  empty: fill=25 tok | gen=3tok @ 107 t/s | prompt=182 t/s | cached=0
+  20K: fill=20016 tok | gen=3tok @ 94 t/s | prompt=2944 t/s | cached=0
+  40K: fill=40020 tok | gen=3tok @ 86 t/s | prompt=2485 t/s | cached=19500
+  60K: fill=60024 tok | gen=3tok @ 73 t/s | prompt=2139 t/s | cached=39504
+  80K: fill=80016 tok | gen=3tok @ 63 t/s | prompt=1870 t/s | cached=59508
+  96K: fill=96024 tok | gen=3tok @ 56 t/s | prompt=1681 t/s | cached=79500
+  110K: fill=110016 tok | gen=3tok @ 52 t/s | prompt=1536 t/s | cached=95508
+  128K: fill=128016 tok | gen=3tok @ 47 t/s | prompt=1411 t/s | cached=109500
+  160K: fill=160020 tok | gen=3tok @ 40 t/s | prompt=1254 t/s | cached=127500
+  192K: fill=192024 tok | gen=3tok @ 35 t/s | prompt=1096 t/s | cached=159504
+  224K: fill=224016 tok | gen=3tok @ 31 t/s | prompt=967 t/s | cached=191508
+
+--- Test 2: VRAM Trace, Single Session (20:23 UTC) ---
+
+$ python3 /tmp/vram_trace.py
+
+=== KV Cache Memory Growth (Single Continuous Session) ===
+Model: Qwen 3.6-35B-A3B MoE IQ4_NL | 1x RTX 3090
+KV: K=q8_0, V=turbo3 | Spec: MTP | --cache-reuse 256
+Context: 163,840 tokens
+
+BASELINE (idle):   20232 MiB / 24576 MiB used
+Warming up...
+
+  Fill=    21 tok | Gen= 132 t/s | Prompt= 347 t/s | VRAM: 20244 -> 20244 MiB (+   0 MiB)
+  Fill= 20014 tok | Gen=  96 t/s | Prompt=2982 t/s | VRAM: 20244 -> 20292 MiB (+  48 MiB)
+  Fill= 40018 tok | Gen=  82 t/s | Prompt=2503 t/s | VRAM: 20292 -> 20332 MiB (+  40 MiB)
+  Fill= 60022 tok | Gen=  68 t/s | Prompt=2135 t/s | VRAM: 20332 -> 20466 MiB (+ 134 MiB)
+  Fill= 80014 tok | Gen=  57 t/s | Prompt=1869 t/s | VRAM: 20466 -> 20466 MiB (+   0 MiB)
+  Fill=100018 tok | Gen=  50 t/s | Prompt=1659 t/s | VRAM: 20466 -> 20466 MiB (+   0 MiB)
+  Fill=120022 tok | Gen=  44 t/s | Prompt=1486 t/s | VRAM: 20466 -> 20488 MiB (+  22 MiB)
+
+--- Test 3: VRAM Tail (120K -> 160K, from cached state) ---
+
+$ python3 /tmp/vram_tail.py
+
+=== VRAM trace: tail end (120K -> 160K) ===
+
+Current VRAM: 20528 MiB / 24576 MiB
+
+  Fill=120017 tok | Gen=  50 t/s | P=1210 t/s | VRAM: 20528 -> 20528 (+   0) MiB
+  Fill=130013 tok | Gen=  47 t/s | P=1371 t/s | VRAM: 20528 -> 20528 (+   0) MiB
+  Fill=140009 tok | Gen=  45 t/s | P=1307 t/s | VRAM: 20528 -> 20528 (+   0) MiB
+  Fill=150017 tok | Gen=  43 t/s | P=1241 t/s | VRAM: 20528 -> 20548 (+  20) MiB
+  Fill=160013 tok | Gen=  41 t/s | P=1191 t/s | VRAM: 20548 -> 20568 (+  20) MiB
+
+Final VRAM: 20568 MiB / 24576 MiB
+
+=== Reset and measure fresh 160K load ===
+Making a single 130K prompt to measure VRAM delta...
+
+  Fill=130013 tok | VRAM: 20568 -> 20568 (+0 MiB)
+  That's ~0.00 MiB/Ktok
+
+Done.
